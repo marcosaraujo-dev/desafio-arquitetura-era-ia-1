@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import AsyncIterator
 
 from openai import APIError, AsyncOpenAI
 
@@ -29,6 +30,34 @@ class OpenAIGateway(LLMGateway):
         except (APIError, TimeoutError) as error:
             raise self._unavailable(capability, error) from error
         return response.choices[0].message.content
+
+    async def stream(self, capability: str, task: str, content: str) -> AsyncIterator[str]:
+        try:
+            # O teto vale até o primeiro trecho com texto; depois a geração segue no seu ritmo.
+            async with asyncio.timeout(self._deadlines[capability]):
+                response = await self._create(capability, task, content, stream=True)
+                texts = self._texts(capability, response)
+                first = await anext(texts, None)
+            if first is None:
+                raise LLMUnavailable(capability)
+            yield first
+            async for text in texts:
+                yield text
+        except (APIError, TimeoutError) as error:
+            raise self._unavailable(capability, error) from error
+
+    async def _texts(self, capability: str, response) -> AsyncIterator[str]:
+        finished = False
+        async for chunk in response:
+            if not chunk.choices:
+                continue
+            choice = chunk.choices[0]
+            finished = finished or choice.finish_reason is not None
+            if choice.delta.content:
+                yield choice.delta.content
+        # Stream que acaba sem marcador de fim foi cortado no caminho.
+        if not finished:
+            raise LLMUnavailable(capability)
 
     async def _create(self, capability: str, task: str, content: str, stream: bool):
         return await self._client.chat.completions.create(

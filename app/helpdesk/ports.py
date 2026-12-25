@@ -1,3 +1,4 @@
+from collections.abc import AsyncIterator
 from datetime import date
 from typing import Protocol
 
@@ -7,6 +8,14 @@ class LLMGateway(Protocol):
         """Pede uma capacidade lógica e devolve o texto da resposta.
 
         Levanta `LLMUnavailable` quando nenhum destino responde dentro do teto da capacidade.
+        """
+        ...
+
+    def stream(self, capability: str, task: str, content: str) -> AsyncIterator[str]:
+        """Entrega o texto em trechos não vazios, conforme é gerado.
+
+        Levanta `LLMUnavailable` se o primeiro trecho não chegar dentro do teto ou se a
+        geração for interrompida.
         """
         ...
 

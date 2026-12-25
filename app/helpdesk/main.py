@@ -1,19 +1,20 @@
 import os
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from . import classification, extraction, report, suggestion
 from .adapters.gateway import OpenAIGateway
 from .adapters.tickets import JsonlTicketSource
-from .schemas import (Classification, LLMUnavailable, OrderData, PeriodInput, ReplySuggestion,
-                      TicketInput, TopicsReport)
+from .schemas import (Classification, LLMUnavailable, OrderData, PeriodInput, TicketInput,
+                      TopicsReport)
 
 # Teto de tempo por chamada, em segundos. Cobre tentativas e fallbacks do gateway (ADR 0004).
 DEADLINES = {
     classification.CAPABILITY: 14.0,
     extraction.CAPABILITY: 14.0,
-    suggestion.CAPABILITY: 25.0,
+    # F2 é streaming: o teto vale até o primeiro trecho.
+    suggestion.CAPABILITY: 13.0,
     report.CAPABILITY: 50.0,
 }
 
@@ -38,8 +39,11 @@ async def classify_ticket(ticket: TicketInput) -> Classification:
 
 
 @app.post("/tickets/reply-suggestion")
-async def suggest_reply(ticket: TicketInput) -> ReplySuggestion:
-    return await suggestion.suggest(ticket, gateway)
+async def suggest_reply(ticket: TicketInput) -> StreamingResponse:
+    events = await suggestion.suggest(ticket, gateway)
+    # A borda bufferiza por padrão; o cabeçalho X-Accel-Buffering desliga isso só nesta resposta.
+    headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    return StreamingResponse(events, media_type="text/event-stream", headers=headers)
 
 
 @app.post("/tickets/extraction")

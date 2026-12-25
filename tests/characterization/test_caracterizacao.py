@@ -1,4 +1,4 @@
-"""Caracterização da v1: fixa o que a aplicação recebida responde hoje, pela borda.
+"""Caracterização: os resultados da v1 (casos.json), pela borda, no contrato atual da main.
 
 Os casos (entrada, status e corpo exatos) estão em casos.json, capturados da v1-coupled.
 """
@@ -25,7 +25,16 @@ def test_resposta_identica_a_v1(cliente, caso):
     resposta = cliente.post(caso["rota"], json=caso["entrada"])
 
     assert resposta.status_code == caso["status"]
-    assert resposta.json() == caso["resposta"]
+    assert _corpo(resposta, caso["entrada"]) == caso["resposta"]
+
+
+def _corpo(resposta: httpx.Response, entrada: dict) -> dict:
+    """F2 passou a ser streaming: remonta o texto a partir dos eventos."""
+    if not resposta.headers["content-type"].startswith("text/event-stream"):
+        return resposta.json()
+    linhas = [linha[5:] for linha in resposta.text.splitlines() if linha.startswith("data:")]
+    texto = "".join(json.loads(linha).get("chunk", "") for linha in linhas)
+    return {"ticket_id": entrada["ticket_id"], "suggestion": texto}
 
 
 def test_health(cliente):

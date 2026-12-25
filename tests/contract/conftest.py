@@ -1,9 +1,12 @@
 """Apoio dos testes de contrato: borda (:8000), provider-fake (/admin) e gateway (:4000)."""
 
-import pytest
-import httpx
+import os
 
-BASE_URL = "http://localhost:8000"
+import httpx
+import pytest
+
+# Padrão: a borda oficial. Só mude para contornar interferência local na porta 8000 (ver README).
+BASE_URL = os.environ.get("HELPDESK_URL", "http://localhost:8000")
 ADMIN_URL = "http://localhost:8090/admin"
 TICKET = {"ticket_id": "TK-00042",
           "text": "Meu pedido #481516 não chegou e já passou do prazo, urgente"}
