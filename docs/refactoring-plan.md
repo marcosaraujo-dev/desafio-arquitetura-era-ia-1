@@ -52,3 +52,23 @@ Suíte de caracterização: 17 de 17 sem alteração. `/admin/calls`: as chamada
 1. **A escala deixa de ser feature por feature.** O plano tratava `llm` e `config` como alvos que melhorariam a cada migração. A medição mostrou que não: `llm` foi de D=0,80 para 0,75 e `config` ficou em 1,00 com um dependente a menos. Os dois só saem da zona quando deixam de existir, então as três features restantes migram em um único passo.
 2. **`ports` só terá Protocols.** Com A=1 e Ce=0, qualquer classe concreta colocada ali (um erro de domínio, por exemplo) reduz A e, com I=0, pode levar o módulo para a zona de dor. Erros e tipos ficam em `schemas`.
 3. **`adapters.gateway` está exatamente no limite** (I=0,50, D=0,50; a zona exige I < 0,5). Ele não pode perder a dependência da porta: a herança explícita de `LLMGateway` é o que sustenta a inversão e a posição na métrica.
+
+## Handoff para o agente de IA
+
+Agente: Claude Code (modelo Claude Sonnet 5.6).
+
+**O que foi entregue ao agente**
+- O enunciado do desafio e, a partir dele, a spec, o design e o plano de tarefas em `.specs/features/helpdesk-resiliente/`.
+- O `app/` original, a suíte de caracterização (tag `v1-coupled`) e o script de métrica com o oráculo calculado à mão.
+- O piloto em `classification` como modelo a repetir nas demais features.
+- Restrições: não alterar `provider-fake/`, `edge/` e `data/`; não mudar o comportamento externo; nenhum import criado só para mudar um número.
+
+**Como os juízes foram usados**
+- Cada passo só foi aceito com `docker compose up --build --wait` saudável e os 17 casos de caracterização idênticos à v1.
+- `/admin/calls` conferiu provider, modelo e tarefa de cada chamada.
+- `metrics/measure.py` decidiu se a estrutura melhorou. A aceitação exigia só `schemas` na zona de dor.
+- Rejeição prevista: suíte vermelha ou componente novo na zona de dor descartaria a mudança. Nesta escala não houve rejeição.
+
+## Resultado final da refatoração (v2-decoupled)
+
+Fonte: [`metrics/results/v2-decoupled.csv`](../metrics/results/v2-decoupled.csv). `config`, `llm` e `tickets` deixaram de existir. Único componente na zona de dor: `schemas` (tipos de valor, ver ADR 0008).
