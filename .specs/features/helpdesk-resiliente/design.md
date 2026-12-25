@@ -1,8 +1,8 @@
 # Helpdesk resiliente — Design
 
-**Spec**: `spec.md` · **Status**: Rascunho, aguardando aprovação
+**Spec**: `spec.md` · **Status**: Implementado. O spike (T12) confirmou os tempos e as tentativas, sem necessidade do plano B da F2
 
-Os valores de timeout, retry e concorrência são **propostos**: são confirmados pelo spike (T12) e pelos cenários de falha.
+Os valores de timeout, retry e concorrência foram confirmados pelo spike (T12) e pelos cenários de falha.
 
 ## 1. Arquitetura
 

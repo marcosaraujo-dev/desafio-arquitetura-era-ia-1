@@ -1,0 +1,51 @@
+# Validação — helpdesk resiliente
+
+**Veredito: PASS com uma ressalva** (FLX-02 pela porta 8000 nesta máquina).
+Verificação feita pelo próprio autor em clone limpo, sem verificador independente (sem subagentes).
+
+## Gate em clone limpo
+
+- `cp .env.example .env && docker compose up -d --build --wait`: saudável em 42 s (imagens em cache), `/health` 200.
+- `python -m pytest tests -q`: **48 passaram, 1 falhou** (`test_primeiro_texto_em_ate_1_5s…`: 1,84 s).
+
+## Ressalva: FLX-02
+
+| Caminho | Primeiro trecho |
+|---|---|
+| dentro da rede do compose, pela borda | 0,82 s |
+| mesma borda publicada em outra porta do host | 0,84 s |
+| `localhost:8000` | 1,84 a 1,91 s |
+
+Há Kaspersky na máquina; atribuir o atraso à inspeção HTTP dele é inferência, não foi confirmado desligando-o.
+Com `HELPDESK_URL` na outra porta, os testes de F2 passaram (23 de 23, com a caracterização).
+
+## Evidência por requisito
+
+| Requisitos | Evidência |
+|---|---|
+| DIAG-01 | README, "Diagnóstico da v1" |
+| DIAG-02 | `git diff upstream/main v1-coupled -- app` vazio |
+| CHAR-01..03 | `tests/characterization/`; verde na v1 e na v2; diff entre tags vazio |
+| MET-01..04 | `tests/metrics/` (inclui o oráculo da v1); CSV da v1 reproduzido sobre checkout da tag |
+| MET-05, MET-06 | `metrics/results/main.csv`; SDK só em `adapters/gateway.py`, importado só por `main.py` |
+| REF-01, REF-02 | `docs/refactoring-plan.md`; suíte sem alteração na v2 |
+| GW-01, GW-02 | greps vazios; `exec app env` sem chaves |
+| GW-03 | `gpt-fake-mini` em `/admin/calls`; `StartedAt` do app inalterado |
+| GW-04 | roteiro executado duas vezes: 1 e 2 chamadas, recusas sem chamada nova |
+| GW-05..07 | `tests/contract/` (sequência de modelos por cenário) |
+| FLX-01, 03..08 | `tests/contract/`; tudo em 429: F1 503 em 14,0 s, F4 em 9,8 s, F2 em 13,0 s |
+| DEC-01..05 | `docs/adr/` 0001 a 0009 (1 corporativa, 5 solução, 3 software) |
+| DOC-01, DOC-02 | README com as 10 seções; clone limpo |
+| RST-01..03 | `git diff upstream/main -- provider-fake edge data` vazio; Python 3.12 + FastAPI; sem serviço externo |
+
+## Sensor de discriminação
+
+| Defeito injetado | Detectado |
+|---|---|
+| erro no meio do stream vira `event: end` | sim |
+| SDK volta a repetir chamadas | sim |
+| lote com falha não marca `failed` | sim |
+
+## Pendências
+
+- T25: publicar `main` e tags (aguarda autorização).
