@@ -5,6 +5,7 @@ Os casos (entrada, status e corpo exatos) estão em casos.json, capturados da v1
 
 import json
 import os
+import time
 from pathlib import Path
 
 import httpx
@@ -23,9 +24,23 @@ def cliente():
 @pytest.mark.parametrize("caso", CASOS, ids=[caso["nome"] for caso in CASOS])
 def test_resposta_identica_a_v1(cliente, caso):
     resposta = cliente.post(caso["rota"], json=caso["entrada"])
+    if resposta.status_code == 202:
+        resposta = _relatorio_pronto(cliente, resposta)
 
     assert resposta.status_code == caso["status"]
     assert _corpo(resposta, caso["entrada"]) == caso["resposta"]
+
+
+def _relatorio_pronto(cliente: httpx.Client, aceito: httpx.Response) -> httpx.Response:
+    """F3 passou a ser assíncrona: acompanha o status e busca o resultado."""
+    limite = time.monotonic() + 60
+    while time.monotonic() < limite:
+        status = cliente.get(aceito.headers["location"], follow_redirects=False)
+        if status.status_code == 303:
+            return cliente.get(status.headers["location"])
+        assert status.json()["state"] in ("pending", "running"), status.text
+        time.sleep(1)
+    raise AssertionError("o relatório não terminou a tempo")
 
 
 def _corpo(resposta: httpx.Response, entrada: dict) -> dict:

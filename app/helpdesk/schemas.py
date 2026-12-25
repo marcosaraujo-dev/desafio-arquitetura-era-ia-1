@@ -38,5 +38,16 @@ class TopicsReport(BaseModel):
     topics: list[Topic]
 
 
+class ReportJob(BaseModel):
+    """Estado de um pedido de relatório: pending, running, done ou failed."""
+
+    id: str
+    state: str = "pending"
+    done: int = 0
+    total: int = 0
+    reason: str | None = None
+    result: TopicsReport | None = None
+
+
 class LLMUnavailable(Exception):
     """Nenhum destino da capacidade respondeu (falha, limite ou tempo esgotado)."""
