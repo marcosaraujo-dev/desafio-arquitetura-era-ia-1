@@ -1,0 +1,6 @@
+classify: 0 respostas diferentes em 200
+extract.order_number: 31 diferentes em 200
+extract.product: 37 diferentes em 200
+  exemplo TK-00002: large={'order_number': '#605065', 'product': None} mini={'order_number': '#530720', 'product': None}
+suggest: large=2402 caracteres, mini=1066 caracteres
+topics (lote de 150): saída idêntica = True

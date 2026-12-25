@@ -1,34 +1,133 @@
-# Capacidades lógicas do helpdesk e o modelo físico por trás de cada uma.
-# Trocar de modelo: alterar `model`, `api_base`, `api_key` e os preços, e reiniciar só o gateway.
+# Capacidades lógicas do helpdesk e os destinos físicos de cada uma (ADR 0003 e 0005).
+# Cada capacidade tem um grupo por destino: primário, "-fallback" (equivalente no outro provider)
+# e "-economico" (modelo fraco, só onde o ADR 0005 aceita).
+# Trocar de modelo: alterar `model`, `api_base`, `api_key` e os preços do grupo e reiniciar só o gateway.
 model_list:
+
+  # F1: classificação (síncrona)
   - model_name: classificacao
     litellm_params:
       model: openai/gpt-fake-large
       api_base: http://provider-fake:8090/openai/v1
       api_key: os.environ/FAKE_OPENAI_KEY
+      timeout: 4
+      max_retries: 0
       input_cost_per_token: 0.0000025
       output_cost_per_token: 0.00001
+  - model_name: classificacao-fallback
+    litellm_params:
+      model: anthropic/claude-fake-large
+      api_base: http://provider-fake:8090/anthropic
+      api_key: os.environ/FAKE_ANTHROPIC_KEY
+      timeout: 4
+      max_retries: 0
+      input_cost_per_token: 0.000003
+      output_cost_per_token: 0.000015
+  - model_name: classificacao-economico
+    litellm_params:
+      model: openai/gpt-fake-mini
+      api_base: http://provider-fake:8090/openai/v1
+      api_key: os.environ/FAKE_OPENAI_KEY
+      timeout: 4
+      max_retries: 0
+      input_cost_per_token: 0.00000015
+      output_cost_per_token: 0.0000006
+
+  # F2: sugestão de resposta (streaming). `stream_timeout` limita a espera pelo provider entre trechos.
   - model_name: sugestao
     litellm_params:
       model: anthropic/claude-fake-large
       api_base: http://provider-fake:8090/anthropic
       api_key: os.environ/FAKE_ANTHROPIC_KEY
+      timeout: 30
+      stream_timeout: 4
+      max_retries: 0
       input_cost_per_token: 0.000003
       output_cost_per_token: 0.000015
+  - model_name: sugestao-fallback
+    litellm_params:
+      model: openai/gpt-fake-large
+      api_base: http://provider-fake:8090/openai/v1
+      api_key: os.environ/FAKE_OPENAI_KEY
+      timeout: 30
+      stream_timeout: 4
+      max_retries: 0
+      input_cost_per_token: 0.0000025
+      output_cost_per_token: 0.00001
+  - model_name: sugestao-economico
+    litellm_params:
+      model: openai/gpt-fake-mini
+      api_base: http://provider-fake:8090/openai/v1
+      api_key: os.environ/FAKE_OPENAI_KEY
+      timeout: 30
+      stream_timeout: 4
+      max_retries: 0
+      input_cost_per_token: 0.00000015
+      output_cost_per_token: 0.0000006
+
+  # F3: relatório de temas (assíncrono)
   - model_name: relatorio-temas
     litellm_params:
       model: anthropic/claude-fake-large
       api_base: http://provider-fake:8090/anthropic
       api_key: os.environ/FAKE_ANTHROPIC_KEY
+      timeout: 15
+      max_retries: 0
       input_cost_per_token: 0.000003
       output_cost_per_token: 0.000015
+  - model_name: relatorio-temas-fallback
+    litellm_params:
+      model: openai/gpt-fake-large
+      api_base: http://provider-fake:8090/openai/v1
+      api_key: os.environ/FAKE_OPENAI_KEY
+      timeout: 15
+      max_retries: 0
+      input_cost_per_token: 0.0000025
+      output_cost_per_token: 0.00001
+  - model_name: relatorio-temas-economico
+    litellm_params:
+      model: openai/gpt-fake-mini
+      api_base: http://provider-fake:8090/openai/v1
+      api_key: os.environ/FAKE_OPENAI_KEY
+      timeout: 15
+      max_retries: 0
+      input_cost_per_token: 0.00000015
+      output_cost_per_token: 0.0000006
+
+  # F4: extração de pedido (síncrona). Sem modelo fraco: campo errado gera troca errada.
   - model_name: extracao
     litellm_params:
       model: openai/gpt-fake-large
       api_base: http://provider-fake:8090/openai/v1
       api_key: os.environ/FAKE_OPENAI_KEY
+      timeout: 5
+      max_retries: 0
       input_cost_per_token: 0.0000025
       output_cost_per_token: 0.00001
+  - model_name: extracao-fallback
+    litellm_params:
+      model: anthropic/claude-fake-large
+      api_base: http://provider-fake:8090/anthropic
+      api_key: os.environ/FAKE_ANTHROPIC_KEY
+      timeout: 5
+      max_retries: 0
+      input_cost_per_token: 0.000003
+      output_cost_per_token: 0.000015
+
+router_settings:
+  # Máximo de 2 tentativas por destino. Timeout não é repetido, para caber no orçamento de latência.
+  num_retries: 1
+  retry_policy:
+    TimeoutErrorRetries: 0
+    RateLimitErrorRetries: 1
+    InternalServerErrorRetries: 1
+  fallbacks:
+    - classificacao: [classificacao-fallback, classificacao-economico]
+    - sugestao: [sugestao-fallback, sugestao-economico]
+    - relatorio-temas: [relatorio-temas-fallback, relatorio-temas-economico]
+    - extracao: [extracao-fallback]
+  # Sem circuit breaker: o primário é sempre tentado, e /admin/calls mostra isso.
+  disable_cooldowns: true
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
