@@ -2,6 +2,17 @@
 
 Entrega do desafio "Arquitetura na Era da IA". O enunciado está no [repositório base](https://github.com/devfullcycle/desafio-arquitetura-era-ia-1).
 
+## Visão geral
+
+A aplicação (FastAPI) pede **capacidades lógicas** a um AI Gateway (LiteLLM), que decide provider e modelo, guarda as chaves e aplica orçamento, limite de requisições, retry, timeout e fallback. As features dependem de portas (`Protocol`); só um adapter conhece o SDK. Classificação (F1) e extração (F4) são síncronas, a sugestão de resposta (F2) chega em streaming SSE e o relatório de temas (F3) é Asynchronous Request-Reply.
+
+**Quando um provider cai**, o gateway tenta o primário até duas vezes e usa o modelo equivalente do outro provider: o helpdesk continua respondendo. Sem nenhum modelo `large`, F1, F2 e F3 usam um `mini` e a F4 falha com 503, porque um campo errado gera uma troca errada. Sem nenhum destino, as features síncronas respondem 503 e o relatório termina em `failed`, sempre antes de a borda desistir.
+
+```
+cliente → edge (:8000) → app → gateway (:4000) → provider-fake (openai / anthropic)
+                                   └→ db (chaves e gasto)
+```
+
 ## Diagnóstico da v1
 
 As quatro dores foram reproduzidas contra o `app/` do repositório base, pela borda (`localhost:8000`). Todos os comandos partem de:
@@ -83,13 +94,172 @@ docker compose up -d --build --wait
 curl -s localhost:8000/health
 ```
 
-### Testes de caracterização
+A primeira subida leva alguns minutos (imagem e migração do banco do gateway).
 
-Com o ambiente no ar (Python 3.12 ou 3.11 no host):
+### Testes
+
+Com o ambiente no ar (Python 3.11 ou mais novo no host):
 
 ```bash
-pip install -r tests/requirements.txt            # uma vez
-python -m pytest tests/characterization -q
+pip install -r tests/requirements.txt          # uma vez
+python -m pytest tests/characterization -q     # resultados idênticos aos da v1
+python -m pytest tests/contract -q             # modos de execução e cenários de falha (~5 min)
+python -m pytest tests/metrics -q              # régua do script de métrica (usa a tag v1-coupled)
 ```
 
-A suíte exercita a aplicação pela borda e leva cerca de 1 minuto.
+Os testes de contrato usam os endpoints `/admin` do provider e reiniciam os modos de falha.
+
+**Interferência na porta 8000.** Na máquina de desenvolvimento (Windows com antivírus que inspeciona HTTP), o primeiro trecho da F2 pela porta 8000 chegava em 1,85 s, contra 0,84 s pela mesma borda publicada em outra porta e 0,82 s dentro da rede do compose. Se `test_primeiro_texto_em_ate_1_5s` falhar só por isso, compare com uma segunda borda e aponte a suíte para ela:
+
+```bash
+docker run -d --rm --name edge-teste --network desafio-arquitetura-era-ia-1_default -p 18765:80 \
+  -v "$PWD/edge/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27-alpine
+HELPDESK_URL=http://127.0.0.1:18765 python -m pytest tests/contract -q
+docker stop edge-teste
+```
+
+### Métrica
+
+```bash
+python metrics/measure.py app/helpdesk --name main
+
+# para medir uma tag com o script desta branch
+git worktree add ../v1 v1-coupled
+python metrics/measure.py ../v1/app/helpdesk --name v1-coupled
+git worktree remove ../v1
+```
+
+## Métrica
+
+Régua do requisito 3. Zona de dor: A < 0,5, I < 0,5 e D ≥ 0,5.
+
+| Versão | Gráfico | Na zona de dor |
+|---|---|---|
+| v1-coupled | [v1-coupled.svg](metrics/results/v1-coupled.svg) | `config`, `llm`, `schemas` |
+| v2-decoupled | [v2-decoupled.svg](metrics/results/v2-decoupled.svg) | `schemas` |
+| main | [main.svg](metrics/results/main.svg) | `schemas` (exceção declarada) |
+
+- **O que saiu da v1:** `llm` (I=0,20, D=0,80), do qual quatro features dependiam, foi substituído pela porta `ports.LLMGateway` (A=1) e pelo adapter. `config` (D=1,00) deixou de existir: modelos, chaves e URLs foram para o gateway, e o ambiente é lido em `main.py`. `tickets` virou `adapters.tickets`, atrás de uma porta.
+- **O que o piloto ensinou:** reduzir o número de dependentes não tira um módulo folha concreto da zona; ele precisa deixar de existir ([plano](docs/refactoring-plan.md)).
+- **Na main:** o gateway passou a `adapters.gateway` (I=0,67), surgiu `adapters.jobs` e `ports` segue com A=1 (D=0,12).
+- **Exceção:** `schemas`, tipos de valor do domínio, estável por natureza ([ADR 0008](docs/adr/0008-leitura-da-metrica.md)).
+
+**Componente que chama o gateway:** `adapters.gateway` (`app/helpdesk/adapters/gateway.py`). Só `main.py` o importa.
+
+## Tabela de capacidades
+
+| Capacidade | Feature | Primário | Fallback técnico | Modelo fraco | Máx. de tentativas por destino |
+|---|---|---|---|---|---|
+| `classificacao` | F1 | gpt-fake-large | claude-fake-large | gpt-fake-mini | 2 |
+| `sugestao` | F2 | claude-fake-large | gpt-fake-large | gpt-fake-mini | 2 |
+| `relatorio-temas` | F3 (por lote) | claude-fake-large | gpt-fake-large | gpt-fake-mini | 2 |
+| `extracao` | F4 | gpt-fake-large | claude-fake-large | nenhum | 2 |
+
+A segunda tentativa vale para 429 e 5xx, com backoff. **Timeout não é repetido** (1 tentativa). Timeout por tentativa: F1 4 s, F2 4 s por trecho, F3 15 s, F4 5 s.
+
+## Tabela de fallback
+
+| Feature | Sem nenhum modelo large | Sem nenhum destino |
+|---|---|---|
+| F1 classificar | 200, pelo mini (mesmo resultado) | 503 `{"detail": "Modelo indisponível no momento"}` |
+| F2 sugerir resposta | 200 em stream, texto mais curto, pelo mini | 503, antes de abrir o stream |
+| F3 relatório | 202 e depois `done`, pelo mini | 202 e depois `failed` com `reason` |
+| F4 extrair | **503**, sem chamar mini | 503 |
+
+## Fluxos
+
+### F1 classificar (síncrono)
+
+```bash
+curl -s -X POST localhost:8000/tickets/classification -H "Content-Type: application/json" \
+  -d '{"ticket_id":"TK-00042","text":"Meu pedido #481516 não chegou e já passou do prazo, urgente"}'
+```
+
+### F2 sugerir resposta (streaming SSE)
+
+```bash
+curl -N -X POST localhost:8000/tickets/reply-suggestion -H "Content-Type: application/json" \
+  -d '{"ticket_id":"TK-00042","text":"Meu pedido #481516 não chegou e já passou do prazo, urgente"}'
+```
+
+Trechos em `data: {"chunk": "..."}`; fim em `event: end`; falha no meio em `event: error` com `{"ticket_id", "message": "A geração foi interrompida"}`.
+
+### F3 relatório de temas (Asynchronous Request-Reply)
+
+```bash
+curl -i -X POST localhost:8000/reports/topics -H "Content-Type: application/json" \
+  -d '{"start":"2026-08-01","end":"2026-08-31"}'
+# 202 Accepted, Location: /reports/topics/status/<id>, Retry-After: 5
+
+curl -i localhost:8000/reports/topics/status/<id>   # 200 {"state":"running","progress":"1800/5000"} até 303
+curl -s localhost:8000/reports/topics/<id>          # relatório completo
+```
+
+`state` pode ser `pending`, `running` ou `failed` (com `reason`). Identificador desconhecido, ou resultado ainda não pronto, responde 404. O estado fica em memória: reiniciar o `app` perde os pedidos.
+
+### F4 extrair dados do pedido (síncrono)
+
+```bash
+curl -s -X POST localhost:8000/tickets/extraction -H "Content-Type: application/json" \
+  -d '{"ticket_id":"TK-00042","text":"Meu pedido #481516 não chegou e já passou do prazo, urgente"}'
+```
+
+## Troca de modelo
+
+Arquivo: `gateway/config.yaml`. No grupo da capacidade, altere `model` e **os preços** (`input_cost_per_token`, `output_cost_per_token`); ao mudar de provider, altere também `api_base` e `api_key`. Exemplo, classificação no modelo mini:
+
+```yaml
+  - model_name: classificacao
+    litellm_params:
+      model: openai/gpt-fake-mini
+      api_base: http://provider-fake:8090/openai/v1
+      api_key: os.environ/FAKE_OPENAI_KEY
+      timeout: 4
+      max_retries: 0
+      input_cost_per_token: 0.00000015
+      output_cost_per_token: 0.0000006
+```
+
+```bash
+docker compose restart gateway && docker compose up -d --wait gateway
+curl -s -X POST localhost:8000/tickets/classification -H "Content-Type: application/json" -d '{"ticket_id":"TK-1","text":"Meu pedido atrasou"}'
+curl -s "localhost:8090/admin/calls?last=1"    # "model": "gpt-fake-mini"
+```
+
+O `app` não é reconstruído nem reiniciado.
+
+## Roteiro de governança
+
+As chaves de demonstração são criadas na subida. O gasto e a contagem são zerados com `docker compose restart gateway && docker compose up -d --wait gateway`.
+
+```bash
+BODY='{"model":"classificacao","messages":[{"role":"user","content":"TASK: classify\nPedido atrasado"}]}'
+pedir() { curl -s -w ' [%{http_code}]\n' localhost:4000/v1/chat/completions -H "Authorization: Bearer $1" -H "Content-Type: application/json" -d "$BODY"; }
+
+# Orçamento: a primeira passa e consome; a segunda é recusada (429 "Budget has been exceeded").
+curl -s -X POST localhost:8090/admin/reset
+pedir sk-demo-orcamento-0001
+pedir sk-demo-orcamento-0001
+curl -s localhost:8090/admin/calls          # só 1 chamada
+
+# Limite de 2 requisições por minuto: a terceira é recusada (429 "Rate limit exceeded").
+curl -s -X POST localhost:8090/admin/reset
+pedir sk-demo-limite-0001
+pedir sk-demo-limite-0001
+pedir sk-demo-limite-0001
+curl -s localhost:8090/admin/calls          # só 2 chamadas
+```
+
+## Mapa de decisões
+
+| ADR | Nível | Resumo |
+|---|---|---|
+| [0001](docs/adr/0001-providers-aceitos-e-teto-de-gasto.md) | corporativa | OpenAI e Anthropic; teto de US$ 50 por 30 dias |
+| [0002](docs/adr/0002-litellm-como-gateway.md) | solução | LiteLLM entre a aplicação e os providers |
+| [0003](docs/adr/0003-capacidades-logicas.md) | solução | Uma capacidade lógica por feature |
+| [0004](docs/adr/0004-modo-de-execucao.md) | solução | Síncrono (F1, F4), SSE (F2), assíncrono (F3) |
+| [0005](docs/adr/0005-fallback.md) | solução | Fallback técnico em todas; mini em F1 a F3, não em F4 |
+| [0006](docs/adr/0006-governanca-e-local-da-resiliencia.md) | solução | Chaves, limites, retry e fallback no gateway |
+| [0007](docs/adr/0007-postgres-para-o-gateway.md) | software | Postgres para chaves e gasto |
+| [0008](docs/adr/0008-leitura-da-metrica.md) | software | `schemas` como única exceção da métrica |
+| [0009](docs/adr/0009-portas-adapter-unico-e-tarefa-em-memoria.md) | software | Portas, adapter único e tarefas em memória |
