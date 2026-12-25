@@ -16,9 +16,15 @@ STARTUP_LIMIT_SECONDS = 300
 
 
 def keys() -> list[dict]:
-    """Chaves a criar. Os limites de cada uma ficam aqui, versionados."""
+    """Chaves a criar. Os limites de cada uma ficam aqui, versionados (ADR 0006)."""
     return [
-        {"key": os.environ["GATEWAY_API_KEY"], "key_alias": "helpdesk-app"},
+        # Teto mensal de gasto com IA (ADR 0001). Sem limite de requisições: o relatório usa dezenas por pedido.
+        {"key": os.environ["GATEWAY_API_KEY"], "key_alias": "helpdesk-app",
+         "max_budget": 50, "budget_duration": "30d"},
+        # Chaves só para o roteiro de governança; `spend: 0` zera o gasto a cada reinício do gateway.
+        {"key": os.environ["DEMO_BUDGET_KEY"], "key_alias": "demo-orcamento",
+         "max_budget": 0.000001, "spend": 0},
+        {"key": os.environ["DEMO_RPM_KEY"], "key_alias": "demo-limite", "rpm_limit": 2},
     ]
 
 
