@@ -40,17 +40,17 @@ Calculados sobre `provider-fake/app/tasks.py` e `data/tickets.jsonl`. São insum
 
 | Premissa | Padrão adotado | Motivo | Confirmado? |
 |---|---|---|---|
-| Padrões globais (envelope Result Pattern, log em `.txt`, auditoria, notificações) | Não aplicar | O contrato do desafio fixa os corpos das respostas e penaliza escopo extra | n |
-| Gateway | LiteLLM Proxy `v1.102.1` | Sugerido pelo enunciado e testado pelo provider-fake | n |
-| Medição | Script Python só com biblioteca padrão (`ast`, SVG) | Reproduzível sem instalar nada | n |
-| Testes | `pytest` + `httpx` no host, pela borda | Exercita o mesmo caminho do avaliador | n |
-| Pasta `desafio/` | Não versionar | O enunciado continua no repositório base | n |
-| `.specs/` no fork público | Versionar | Registro do handoff ao agente | n |
-| `GET` do resultado de relatório inexistente ou não concluído | 404 | O contrato não define | n |
-| Push de `main` e tags | Só com autorização explícita | Publicação | n |
-| Commits direto na `main` | Sim | O desafio exige trabalhar na `main` do fork (exceção à regra de criar branch) | n |
+| Padrões globais (envelope Result Pattern, log em `.txt`, auditoria, notificações) | Não aplicar | O contrato do desafio fixa os corpos das respostas e penaliza escopo extra | sim (plano aprovado) |
+| Gateway | LiteLLM Proxy `v1.102.1` | Sugerido pelo enunciado e testado pelo provider-fake | sim (plano aprovado) |
+| Medição | Script Python só com biblioteca padrão (`ast`, SVG) | Reproduzível sem instalar nada | sim (plano aprovado) |
+| Testes | `pytest` + `httpx` no host, pela borda | Exercita o mesmo caminho do avaliador | sim (plano aprovado) |
+| Pasta `desafio/` | Não versionar | O enunciado continua no repositório base | sim (plano aprovado) |
+| `.specs/` no fork público | Versionar | Registro do handoff ao agente | sim (plano aprovado) |
+| `GET` do resultado de relatório inexistente ou não concluído | 404 | O contrato não define | sim (plano aprovado) |
+| Push de `main` e tags | Só com autorização explícita | Publicação | pendente |
+| Commits direto na `main` | Sim | O desafio exige trabalhar na `main` do fork (exceção à regra de criar branch) | sim (plano aprovado) |
 
-**Perguntas em aberto:** comportamento do LiteLLM em erro no meio do stream, semântica do timeout em streaming e contagem de tentativas. Não são decisão do usuário: são resolvidas pelo spike (T12) antes de fechar o desenho da F2.
+**Perguntas em aberto:** nenhuma. O spike (T12) respondeu: o LiteLLM não emenda outra resposta após erro no meio do stream; o timeout em stream vale por trecho; são 2 tentativas por destino (1 em timeout).
 
 ## Requisitos e critérios de aceite
 
@@ -157,4 +157,4 @@ Também no README: identificação do componente que chama o gateway (MET-06) e 
 
 ## Rastreabilidade
 
-Cada ID é coberto por pelo menos uma tarefa em `tasks.md` (coluna "Requisitos"). Status inicial: Pendente.
+Cada ID é coberto por pelo menos uma tarefa em `tasks.md` (coluna "Requisitos"). Status: verificados em `validation.md`; FLX-02 com ressalva nesta máquina.

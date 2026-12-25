@@ -15,9 +15,10 @@ cliente → edge (:8000) → app → gateway (:4000) → provider-fake (openai /
 
 ## Diagnóstico da v1
 
-As quatro dores foram reproduzidas contra o `app/` do repositório base, pela borda (`localhost:8000`). Todos os comandos partem de:
+As quatro dores foram reproduzidas contra o `app/` do repositório base, pela borda (`localhost:8000`). **Os comandos, os arquivos e os números de linha desta seção são os da tag `v1-coupled`**; na `main` esses arquivos não existem mais. Para reproduzir, pare o ambiente atual (`docker compose down`) e parta de um checkout da tag:
 
 ```bash
+git worktree add ../v1 v1-coupled && cd ../v1
 cp .env.example .env && docker compose up -d --build --wait
 J='Content-Type: application/json'
 T='{"ticket_id":"TK-00042","text":"Meu pedido #481516 não chegou e já passou do prazo, urgente"}'
@@ -40,7 +41,7 @@ curl -s "localhost:8090/admin/calls?last=5000"
 | 60 s e 120 s depois | 10 e 16 chamadas: a aplicação continua gerando |
 | Cerca de 5 min depois | 34 chamadas, 222.114 tokens de entrada e 12.162 de saída, sem ninguém para receber (~US$ 0,85 em `claude-fake-large`) |
 
-**Causa:** `app/helpdesk/report.py:15-23` processa 34 lotes de 150 tickets em sequência (`llm.call_anthropic` em `report.py:18`) dentro da requisição HTTP (`main.py:28-30`). Desistir na borda não cancela o trabalho.
+**Causa:** `app/helpdesk/report.py:15-23` processa 34 lotes de 150 tickets em sequência (`llm.call_anthropic` em `report.py:18`) dentro da requisição HTTP (`main.py:30-32`). Desistir na borda não cancela o trabalho.
 
 ### Dor 2: a sugestão deixa o atendente esperando
 
@@ -109,7 +110,7 @@ python -m pytest tests/metrics -q              # régua do script de métrica (u
 
 Os testes de contrato usam os endpoints `/admin` do provider e reiniciam os modos de falha.
 
-**Interferência na porta 8000.** Na máquina de desenvolvimento (Windows com antivírus que inspeciona HTTP), o primeiro trecho da F2 pela porta 8000 chegava em 1,85 s, contra 0,84 s pela mesma borda publicada em outra porta e 0,82 s dentro da rede do compose. Se `test_primeiro_texto_em_ate_1_5s` falhar só por isso, compare com uma segunda borda e aponte a suíte para ela:
+**Atraso na porta 8000 nesta máquina de desenvolvimento.** Do host, o primeiro trecho da F2 por `localhost:8000` chegava em 1,85 s. Chegava em 0,84 s pela mesma borda publicada em outra porta, em 0,82 s dentro da rede do compose e em 0,83 s de um contêiner pela mesma porta publicada (`host.docker.internal:8000`). O atraso está, portanto, no host e não na aplicação. A causa provável é a inspeção HTTP do antivírus (Kaspersky), o que não foi confirmado desligando-o. Se `test_primeiro_texto_em_ate_1_5s` falhar só por isso, compare com uma segunda borda e aponte a suíte para ela:
 
 ```bash
 docker run -d --rm --name edge-teste --network desafio-arquitetura-era-ia-1_default -p 18765:80 \

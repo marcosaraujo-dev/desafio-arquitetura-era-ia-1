@@ -85,7 +85,7 @@ Máximo de **2 tentativas por destino** (`num_retries: 1`, com backoff) para 429
 | F1 | 4 s | 3 × 4 = 12 s | 14 s → 503 | ≤15 s (normal ≤3 s) |
 | F4 | 5 s | 2 × 5 = 10 s | 14 s → 503 | ≤15 s |
 | F2 | 4 s até o primeiro trecho | 3 × 4 = 12 s | 13 s até o primeiro trecho → 503 | ≤15 s |
-| F3 | 15 s por lote (normal ~10 s) | 3 × 15 = 45 s | 55 s sem nenhum lote concluído → `failed` | ≤60 s |
+| F3 | 15 s (lote normal ~10 s) | 3 × 15 = 45 s | 50 s por lote → `failed` | ≤60 s |
 
 Máximo de chamadas por requisição: F1, F2 = 6; F4 = 4; F3 = 6 por lote.
 

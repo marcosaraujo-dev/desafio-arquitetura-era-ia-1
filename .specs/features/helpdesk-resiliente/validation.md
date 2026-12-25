@@ -16,8 +16,20 @@ Verificação feita pelo próprio autor em clone limpo, sem verificador independ
 | mesma borda publicada em outra porta do host | 0,84 s |
 | `localhost:8000` | 1,84 a 1,91 s |
 
-Há Kaspersky na máquina; atribuir o atraso à inspeção HTTP dele é inferência, não foi confirmado desligando-o.
+Um contêiner acessando a mesma porta publicada (`host.docker.internal:8000`) recebeu em 0,83 s. Há Kaspersky na máquina; atribuir o atraso à inspeção HTTP dele é inferência, não foi confirmado desligando-o.
 Com `HELPDESK_URL` na outra porta, os testes de F2 passaram (23 de 23, com a caracterização).
+
+## Tags, cada uma em checkout próprio
+
+| Tag | `up --wait` | Caracterização | Observação |
+|---|---|---|---|
+| `v1-coupled` (32e8356) | ok | 17 de 17 | |
+| `v2-decoupled` (6d7cc9e) | ok | 17 de 17 | greps vazios, `exec app env` sem chaves |
+
+## Cenários extras
+
+- `docker compose kill gateway` durante um stream da F2: `event: error`; com o gateway fora, F1 responde 503 em 4,0 s.
+- `/key/info` da chave da aplicação: `max_budget` 50, `budget_duration` 30d.
 
 ## Evidência por requisito
 

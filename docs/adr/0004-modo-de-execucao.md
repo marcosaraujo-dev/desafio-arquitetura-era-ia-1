@@ -56,4 +56,4 @@ A automação espera a resposta, que **cabe no orçamento** (~1,1 s) e não é c
 
 ## Evidência
 
-`tests/contract/` cobre cada item. Em uma máquina com inspeção HTTP na porta 8000 (antivírus), o primeiro trecho pode chegar ~1 s depois: a mesma borda publicada em outra porta entrega em 0,84 s, contra 1,85 s na 8000 (ver README, "Como rodar").
+`tests/contract/` cobre cada item. Na máquina de desenvolvimento, o primeiro trecho medido do host por `localhost:8000` chegou ~1 s depois (1,85 s contra 0,84 s pela mesma borda em outra porta, e 0,83 s de um contêiner pela mesma porta publicada). A causa provável é a inspeção HTTP do antivírus, não confirmada (ver README, "Como rodar").

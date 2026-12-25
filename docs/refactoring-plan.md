@@ -51,7 +51,7 @@ Suíte de caracterização: 17 de 17 sem alteração. `/admin/calls`: as chamada
 
 1. **A escala deixa de ser feature por feature.** O plano tratava `llm` e `config` como alvos que melhorariam a cada migração. A medição mostrou que não: `llm` foi de D=0,80 para 0,75 e `config` ficou em 1,00 com um dependente a menos. Os dois só saem da zona quando deixam de existir, então as três features restantes migram em um único passo.
 2. **`ports` só terá Protocols.** Com A=1 e Ce=0, qualquer classe concreta colocada ali (um erro de domínio, por exemplo) reduz A e, com I=0, pode levar o módulo para a zona de dor. Erros e tipos ficam em `schemas`.
-3. **`adapters.gateway` está exatamente no limite** (I=0,50, D=0,50; a zona exige I < 0,5). Ele não pode perder a dependência da porta: a herança explícita de `LLMGateway` é o que sustenta a inversão e a posição na métrica.
+3. **O adapter declara explicitamente a porta que implementa.** `OpenAIGateway(LLMGateway)` torna o contrato visível no código e verificável por um checador de tipos, em vez de depender de coincidência estrutural. Como consequência, o módulo saiu do piloto com I=0,50 e D=0,50, na fronteira da zona (que exige I < 0,5), e o resultado deve ser acompanhado.
 
 ## Handoff para o agente de IA
 
