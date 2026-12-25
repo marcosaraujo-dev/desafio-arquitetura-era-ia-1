@@ -10,8 +10,8 @@ PRIORITIES = {"low", "medium", "high"}
 CAPABILITY = "classificacao"
 
 
-def classify(ticket: TicketInput, gateway: LLMGateway) -> Classification:
-    data = json.loads(gateway.complete(CAPABILITY, "classify", ticket.text))
+async def classify(ticket: TicketInput, gateway: LLMGateway) -> Classification:
+    data = json.loads(await gateway.complete(CAPABILITY, "classify", ticket.text))
     if data.get("category") not in CATEGORIES or data.get("priority") not in PRIORITIES:
         raise HTTPException(status_code=502, detail="Classificação fora dos valores permitidos")
     return Classification(ticket_id=ticket.ticket_id, **data)

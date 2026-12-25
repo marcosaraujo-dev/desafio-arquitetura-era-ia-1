@@ -41,3 +41,7 @@ class TopicsReport(BaseModel):
     end: date
     total_tickets: int
     topics: list[Topic]
+
+
+class LLMUnavailable(Exception):
+    """Nenhum destino da capacidade respondeu (falha, limite ou tempo esgotado)."""

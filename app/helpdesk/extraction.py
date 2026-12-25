@@ -10,8 +10,8 @@ ORDER_FORMAT = re.compile(r"^#\d{6}$")
 CAPABILITY = "extracao"
 
 
-def extract(ticket: TicketInput, gateway: LLMGateway) -> OrderData:
-    data = json.loads(gateway.complete(CAPABILITY, "extract", ticket.text))
+async def extract(ticket: TicketInput, gateway: LLMGateway) -> OrderData:
+    data = json.loads(await gateway.complete(CAPABILITY, "extract", ticket.text))
     order_number = data.get("order_number")
     if order_number is not None and not ORDER_FORMAT.match(order_number):
         raise HTTPException(status_code=502, detail="Número de pedido em formato inválido")

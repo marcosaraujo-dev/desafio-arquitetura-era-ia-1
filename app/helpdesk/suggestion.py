@@ -4,6 +4,6 @@ from .schemas import ReplySuggestion, TicketInput
 CAPABILITY = "sugestao"
 
 
-def suggest(ticket: TicketInput, gateway: LLMGateway) -> ReplySuggestion:
-    text = gateway.complete(CAPABILITY, "suggest", ticket.text)
+async def suggest(ticket: TicketInput, gateway: LLMGateway) -> ReplySuggestion:
+    text = await gateway.complete(CAPABILITY, "suggest", ticket.text)
     return ReplySuggestion(ticket_id=ticket.ticket_id, suggestion=text)
