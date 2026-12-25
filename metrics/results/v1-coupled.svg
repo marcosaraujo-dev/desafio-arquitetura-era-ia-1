@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="500" font-family="sans-serif" font-size="12">
+<rect width="760" height="500" fill="white"/>
+<text x="60" y="22" font-size="15">A × I — v1-coupled</text>
+<rect x="60" y="240.0" width="200.0" height="200.0" fill="#fde2e2"/>
+<text x="66" y="432" fill="#a33">zona de dor</text>
+<rect x="60" y="40" width="400" height="400" fill="none" stroke="#333"/>
+<line x1="60" y1="40" x2="460" y2="440" stroke="#2a7" stroke-width="2"/>
+<text x="268.0" y="232.0" fill="#2a7">Main Sequence</text>
+<text x="220.0" y="478">I (instabilidade)</text>
+<text transform="rotate(-90 18 240.0)" x="-22" y="240.0">A (abstração)</text>
+<text x="52" y="458">0</text>
+<text x="34" y="444">0</text>
+<text x="252.0" y="458">0.5</text>
+<text x="34" y="244.0">0.5</text>
+<text x="452" y="458">1</text>
+<text x="34" y="44">1</text>
+<text x="480" y="58" fill="#247">1. classification (I=0.75, A=0.00, D=0.25)</text>
+<text x="480" y="76" fill="#c33">2. config (I=0.00, A=0.00, D=1.00)</text>
+<text x="480" y="94" fill="#247">3. extraction (I=0.75, A=0.00, D=0.25)</text>
+<text x="480" y="112" fill="#c33">4. llm (I=0.20, A=0.00, D=0.80)</text>
+<text x="480" y="130" fill="#247">5. main (I=1.00, A=0.00, D=0.00)</text>
+<text x="480" y="148" fill="#247">6. report (I=0.80, A=0.00, D=0.20)</text>
+<text x="480" y="166" fill="#c33">7. schemas (I=0.00, A=0.00, D=1.00)</text>
+<text x="480" y="184" fill="#247">8. suggestion (I=0.75, A=0.00, D=0.25)</text>
+<text x="480" y="202" fill="#247">9. tickets (I=0.50, A=0.00, D=0.50)</text>
+<circle cx="360.0" cy="440.0" r="5" fill="#247"/>
+<text x="367.0" y="434.0" fill="#247">1,3,8</text>
+<circle cx="60.0" cy="440.0" r="5" fill="#c33"/>
+<text x="67.0" y="434.0" fill="#c33">2,7</text>
+<circle cx="140.0" cy="440.0" r="5" fill="#c33"/>
+<text x="147.0" y="434.0" fill="#c33">4</text>
+<circle cx="460.0" cy="440.0" r="5" fill="#247"/>
+<text x="467.0" y="434.0" fill="#247">5</text>
+<circle cx="380.0" cy="440.0" r="5" fill="#247"/>
+<text x="387.0" y="434.0" fill="#247">6</text>
+<circle cx="260.0" cy="440.0" r="5" fill="#247"/>
+<text x="267.0" y="434.0" fill="#247">9</text>
+</svg>
