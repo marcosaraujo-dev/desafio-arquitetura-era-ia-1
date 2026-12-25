@@ -34,3 +34,21 @@ Fonte: [`metrics/results/v1-coupled.csv`](../metrics/results/v1-coupled.csv).
 Componente: `classification`, a feature mais simples (saída curta e valores fixos). Passos: criar `ports.LLMGateway` e `adapters.gateway`, migrar só essa feature, medir antes e depois.
 
 As demais features continuam em `llm` durante o piloto.
+
+## Resultado do piloto (`classification`)
+
+Suíte de caracterização: 17 de 17 sem alteração. `/admin/calls`: as chamadas continuam nos mesmos modelos físicos, agora por meio do gateway.
+
+| Componente | Antes (Ca, Ce, I, A, D) | Depois (Ca, Ce, I, A, D) |
+|---|---|---|
+| classification | 1, 3, 0,75, 0, 0,25 | 1, 2, 0,67, 0, 0,33 |
+| llm | 4, 1, 0,20, 0, 0,80 (dor) | 3, 1, 0,25, 0, 0,75 (dor) |
+| config | 6, 0, 0,00, 0, 1,00 (dor) | 5, 0, 0,00, 0, 1,00 (dor) |
+| ports | não existia | 2, 0, 0,00, 1,00, 0,00 |
+| adapters.gateway | não existia | 1, 1, 0,50, 0, 0,50 (no limite) |
+
+## Revisão 1 (após o piloto)
+
+1. **A escala deixa de ser feature por feature.** O plano tratava `llm` e `config` como alvos que melhorariam a cada migração. A medição mostrou que não: `llm` foi de D=0,80 para 0,75 e `config` ficou em 1,00 com um dependente a menos. Os dois só saem da zona quando deixam de existir, então as três features restantes migram em um único passo.
+2. **`ports` só terá Protocols.** Com A=1 e Ce=0, qualquer classe concreta colocada ali (um erro de domínio, por exemplo) reduz A e, com I=0, pode levar o módulo para a zona de dor. Erros e tipos ficam em `schemas`.
+3. **`adapters.gateway` está exatamente no limite** (I=0,50, D=0,50; a zona exige I < 0,5). Ele não pode perder a dependência da porta: a herança explícita de `LLMGateway` é o que sustenta a inversão e a posição na métrica.
