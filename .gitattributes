@@ -1,0 +1,4 @@
+# Fim de linha fixo para artefatos gerados e arquivos lidos dentro de containers.
+metrics/results/* text eol=lf
+gateway/** text eol=lf
+tests/characterization/casos.json text eol=lf
