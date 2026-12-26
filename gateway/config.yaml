@@ -124,6 +124,8 @@ router_settings:
   fallbacks:
     - classificacao: [classificacao-fallback, classificacao-economico]
     - sugestao: [sugestao-fallback, sugestao-economico]
+    # Stream do fallback que abre e trava antes do primeiro texto é tratado pelo grupo dele.
+    - sugestao-fallback: [sugestao-economico]
     - relatorio-temas: [relatorio-temas-fallback, relatorio-temas-economico]
     - extracao: [extracao-fallback]
   # Sem circuit breaker: o primário é sempre tentado, e /admin/calls mostra isso.

@@ -70,3 +70,14 @@ def test_provider_travado_sem_nenhum_destino_responde_503_em_ate_15s(client, pro
     assert (response.status_code, events) == (503, [])
     assert response.json() == {"detail": "Modelo indisponível no momento"}
     assert total <= 15
+
+
+def test_fallback_travado_depois_de_abrir_o_stream_cai_para_o_mini(client, provider):
+    provider.fail_model("claude-fake-large", "error_500")
+    provider.fail_model("gpt-fake-large", "slow")
+
+    response, events, _ = read_events(client, ROUTE, TICKET)
+
+    assert response.status_code == 200 and events[0][0] <= 15 and last(events) == END
+    assert provider.models_called() == (
+        ["claude-fake-large"] * 2 + ["gpt-fake-large", "gpt-fake-mini"])

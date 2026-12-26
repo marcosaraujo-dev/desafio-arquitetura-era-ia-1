@@ -52,8 +52,8 @@ A automação espera a resposta, que **cabe no orçamento** (~1,1 s) e não é c
 - F2 e F3 mudaram de contrato. A suíte de caracterização da `main` adapta o consumo e mantém os mesmos valores esperados.
 - F3 ganha estado a operar, hoje em memória ([0009](0009-portas-adapter-unico-e-tarefa-em-memoria.md)).
 - A conexão da F2 continua aberta durante a geração.
-- Uma sugestão gerada pelo fallback antes do primeiro texto começa em ~5 s, acima de 1,5 s. O limite de 1,5 s vale para o modo normal.
+- Uma sugestão gerada pelo fallback antes do primeiro texto começa em ~5 s (~7 a 12 s quando vai até o mini), acima de 1,5 s. O limite de 1,5 s vale para o modo normal.
 
 ## Evidência
 
-`tests/contract/` cobre cada item. Na máquina de desenvolvimento, o primeiro trecho medido do host por `localhost:8000` chegou ~1 s depois (1,85 s contra 0,84 s pela mesma borda em outra porta, e 0,83 s de um contêiner pela mesma porta publicada). A causa provável é a inspeção HTTP do antivírus, não confirmada (ver README, "Como rodar").
+`tests/contract/` cobre cada item. Na máquina de desenvolvimento, o primeiro trecho medido do host por `localhost:8000` chegou ~1 s depois (1,85 s contra 0,84 s pela mesma borda em outra porta, e 0,83 s de um contêiner pela mesma porta publicada). A causa é a inspeção HTTP do antivírus: desligado, o primeiro trecho por `localhost:8000` chega em 0,82 a 1,00 s; religado, volta a ~1,85 s (ver README, "Como rodar").

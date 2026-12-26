@@ -53,6 +53,8 @@ Suíte de caracterização: 17 de 17 sem alteração. `/admin/calls`: as chamada
 2. **`ports` só terá Protocols.** Com A=1 e Ce=0, qualquer classe concreta colocada ali (um erro de domínio, por exemplo) reduz A e, com I=0, pode levar o módulo para a zona de dor. Erros e tipos ficam em `schemas`.
 3. **O adapter declara explicitamente a porta que implementa.** `OpenAIGateway(LLMGateway)` torna o contrato visível no código e verificável por um checador de tipos, em vez de depender de coincidência estrutural. Como consequência, o módulo saiu do piloto com I=0,50 e D=0,50, na fronteira da zona (que exige I < 0,5), e o resultado deve ser acompanhado.
 
+**Nota sobre a redação deste item.** A primeira versão (commit `9e52887`) dizia que a herança "é o que sustenta a inversão e a posição na métrica", e o commit `ce2a0a8` a reescreveu. O efeito na métrica existia: no piloto, sem o import da porta o módulo teria I=0 e cairia na zona de dor. A razão para manter a herança é o contrato explícito. No estado final ela não decide a posição: o adapter também depende de `schemas`, e sem a porta ficaria com I=0,50, ainda fora da zona.
+
 ## Handoff para o agente de IA
 
 Agente: Claude Code (modelo Claude Sonnet 5.6).

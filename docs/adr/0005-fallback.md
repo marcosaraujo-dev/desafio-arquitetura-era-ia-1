@@ -50,6 +50,8 @@ F1, F2 e F4 respondem 503; F3 termina em `failed` com motivo.
 ## Consequências
 
 - Máximo de chamadas por requisição: 6 (F1, F2), 4 (F4), 6 por lote (F3).
+- O único modelo fraco é o `gpt-fake-mini`, da OpenAI. Com a OpenAI inteira fora e o `claude-fake-large` fora, F1 e F2 respondem 503 e a F3 termina em `failed`; a degradação para o mini não cobre esse caso.
+- Na F2, o grupo `sugestao-fallback` tem a sua própria entrada em `fallbacks`: um stream que abre com 200 e trava antes do primeiro texto é tratado pelo grupo que o abriu, e sem a entrada a requisição terminava em 503 sem tentar o mini. Depois do primeiro texto não há fallback: sai `event: error`.
 - A resposta não informa que veio do fallback; isso é visível no gateway e em `/admin/calls`.
 - A aceitação do mini depende do comportamento observado. Trocar o modelo fraco exige repetir a medição.
 - Sem circuit breaker (`disable_cooldowns: true`): com o primário fora, cada requisição paga as tentativas nele antes de seguir.

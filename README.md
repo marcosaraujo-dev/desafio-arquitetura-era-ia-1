@@ -6,7 +6,7 @@ Entrega do desafio "Arquitetura na Era da IA". O enunciado está no [repositóri
 
 A aplicação (FastAPI) pede **capacidades lógicas** a um AI Gateway (LiteLLM), que decide provider e modelo, guarda as chaves e aplica orçamento, limite de requisições, retry, timeout e fallback. As features dependem de portas (`Protocol`); só um adapter conhece o SDK. Classificação (F1) e extração (F4) são síncronas, a sugestão de resposta (F2) chega em streaming SSE e o relatório de temas (F3) é Asynchronous Request-Reply.
 
-**Quando um provider cai**, o gateway tenta o primário até duas vezes e usa o modelo equivalente do outro provider: o helpdesk continua respondendo. Sem nenhum modelo `large`, F1, F2 e F3 usam um `mini` e a F4 falha com 503, porque um campo errado gera uma troca errada. Sem nenhum destino, as features síncronas respondem 503 e o relatório termina em `failed`, sempre antes de a borda desistir.
+**Quando um provider cai**, o gateway tenta o primário até duas vezes e usa o modelo equivalente do outro provider: o helpdesk continua respondendo. Sem nenhum modelo `large`, F1, F2 e F3 usam um `mini` e a F4 falha com 503, porque um campo errado gera uma troca errada. O único `mini` é o da OpenAI: se a OpenAI inteira e o `large` da Anthropic caírem juntos, não há modelo fraco para assumir. Sem nenhum destino, as features síncronas respondem 503 e o relatório termina em `failed`, sempre antes de a borda desistir.
 
 ```
 cliente → edge (:8000) → app → gateway (:4000) → provider-fake (openai / anthropic)
@@ -110,10 +110,13 @@ python -m pytest tests/metrics -q              # régua do script de métrica (u
 
 Os testes de contrato usam os endpoints `/admin` do provider e reiniciam os modos de falha.
 
-**Atraso na porta 8000 nesta máquina de desenvolvimento.** Do host, o primeiro trecho da F2 por `localhost:8000` chegava em 1,85 s. Chegava em 0,84 s pela mesma borda publicada em outra porta, em 0,82 s dentro da rede do compose e em 0,83 s de um contêiner pela mesma porta publicada (`host.docker.internal:8000`). O atraso está, portanto, no host e não na aplicação. A causa provável é a inspeção HTTP do antivírus (Kaspersky), o que não foi confirmado desligando-o. Se `test_primeiro_texto_em_ate_1_5s` falhar só por isso, compare com uma segunda borda e aponte a suíte para ela:
+**Atraso na porta 8000 nesta máquina de desenvolvimento.** Do host, o primeiro trecho da F2 por `localhost:8000` chegava em 1,85 s. Chegava em 0,84 s pela mesma borda publicada em outra porta, em 0,82 s dentro da rede do compose e em 0,83 s de um contêiner pela mesma porta publicada (`host.docker.internal:8000`). O atraso está, portanto, no host e não na aplicação. A causa é o antivírus (Kaspersky), que inspeciona o HTTP do host: com ele desligado, o primeiro trecho pela mesma `localhost:8000` chega em 0,82 a 1,00 s e os testes da F2 passam; religado, volta a ~1,85 s. Se `test_primeiro_texto_em_ate_1_5s` falhar só por isso, compare com uma segunda borda e aponte a suíte para ela:
 
 ```bash
-docker run -d --rm --name edge-teste --network desafio-arquitetura-era-ia-1_default -p 18765:80 \
+# a rede é lida do próprio compose, qualquer que seja o nome da pasta
+REDE=$(docker inspect "$(docker compose ps -q edge)" -f '{{range $nome, $_ := .NetworkSettings.Networks}}{{$nome}}{{end}}')
+# MSYS_NO_PATHCONV impede o Git Bash (Windows) de converter o caminho do volume; no Linux e no macOS não tem efeito
+MSYS_NO_PATHCONV=1 docker run -d --rm --name edge-teste --network "$REDE" -p 18765:80 \
   -v "$PWD/edge/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27-alpine
 HELPDESK_URL=http://127.0.0.1:18765 python -m pytest tests/contract -q
 docker stop edge-teste
@@ -125,9 +128,9 @@ docker stop edge-teste
 python metrics/measure.py app/helpdesk --name main
 
 # para medir uma tag com o script desta branch
-git worktree add ../v1 v1-coupled
-python metrics/measure.py ../v1/app/helpdesk --name v1-coupled
-git worktree remove ../v1
+git worktree add ../v1-metrica v1-coupled
+python metrics/measure.py ../v1-metrica/app/helpdesk --name v1-coupled
+git worktree remove ../v1-metrica
 ```
 
 ## Métrica
@@ -166,6 +169,8 @@ A segunda tentativa vale para 429 e 5xx, com backoff. **Timeout não é repetido
 | F2 sugerir resposta | 200 em stream, texto mais curto, pelo mini | 503, antes de abrir o stream |
 | F3 relatório | 202 e depois `done`, pelo mini | 202 e depois `failed` com `reason` |
 | F4 extrair | **503**, sem chamar mini | 503 |
+
+"Sem nenhum modelo large" pressupõe o `mini` disponível. Como o único é o `gpt-fake-mini`, com a OpenAI inteira fora e o `claude-fake-large` fora, F1 e F2 respondem 503 e o relatório termina em `failed`.
 
 ## Fluxos
 
