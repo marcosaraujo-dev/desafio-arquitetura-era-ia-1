@@ -4,7 +4,7 @@
 
 Executar com a skill `tlc-spec-driven` (fluxo Execute): uma tarefa por vez, gate verde, um commit atômico em português por tarefa, e verificador independente ao final. Se a skill não puder ser ativada, parar e avisar. Nenhum `git push` sem autorização explícita.
 
-**Design**: `design.md` · **Status**: T1 a T24 concluídas (ver `validation.md`); T25 aguarda autorização
+**Design**: `design.md` · **Status**: T1 a T25 concluídas (ver `validation.md`)
 
 ## Matriz de cobertura de testes
 

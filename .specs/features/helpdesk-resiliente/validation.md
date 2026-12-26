@@ -58,6 +58,10 @@ Com `HELPDESK_URL` na outra porta, os testes de F2 passaram (23 de 23, com a car
 | SDK volta a repetir chamadas | sim |
 | lote com falha não marca `failed` | sim |
 
+## Fork público (T25)
+
+Publicado com autorização. Clone novo do GitHub, com fim de linha LF: `up --wait` ok, `/health` 200, **48 de 49** (a mesma falha de FLX-02), diretórios protegidos e diffs das tags conforme exigido, greps vazios, CSV da v1 reproduzido.
+
 ## Pendências
 
-- T25: publicar `main` e tags (aguarda autorização).
+- Confirmar a causa do atraso na porta 8000 (pausar a proteção web do antivírus ou medir em outra máquina).

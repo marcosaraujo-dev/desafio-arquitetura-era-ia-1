@@ -47,7 +47,7 @@ Calculados sobre `provider-fake/app/tasks.py` e `data/tickets.jsonl`. São insum
 | Pasta `desafio/` | Não versionar | O enunciado continua no repositório base | sim (plano aprovado) |
 | `.specs/` no fork público | Versionar | Registro do handoff ao agente | sim (plano aprovado) |
 | `GET` do resultado de relatório inexistente ou não concluído | 404 | O contrato não define | sim (plano aprovado) |
-| Push de `main` e tags | Só com autorização explícita | Publicação | pendente |
+| Push de `main` e tags | Só com autorização explícita | Publicação | sim (autorizado) |
 | Commits direto na `main` | Sim | O desafio exige trabalhar na `main` do fork (exceção à regra de criar branch) | sim (plano aprovado) |
 
 **Perguntas em aberto:** nenhuma. O spike (T12) respondeu: o LiteLLM não emenda outra resposta após erro no meio do stream; o timeout em stream vale por trecho; são 2 tentativas por destino (1 em timeout).
