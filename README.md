@@ -21,7 +21,7 @@ As quatro dores foram reproduzidas contra o `app/` do repositório base, pela bo
 git worktree add ../v1 v1-coupled && cd ../v1
 cp .env.example .env && docker compose up -d --build --wait
 J='Content-Type: application/json'
-T='{"ticket_id":"TK-00042","text":"Meu pedido #481516 não chegou e já passou do prazo, urgente"}'
+T='{"ticket_id":"TK-00042","text":"Meu pedido #481516 n\u00e3o chegou e j\u00e1 passou do prazo, urgente"}'
 curl -s -X POST localhost:8090/admin/reset
 ```
 
@@ -174,18 +174,20 @@ A segunda tentativa vale para 429 e 5xx, com backoff. **Timeout não é repetido
 
 ## Fluxos
 
+Nos corpos abaixo, `\u00e3` e `\u00e1` são escapes JSON de "ã" e "á": assim os comandos funcionam também no Git Bash do Windows, que corrompe acentos digitados em `curl -d`.
+
 ### F1 classificar (síncrono)
 
 ```bash
 curl -s -X POST localhost:8000/tickets/classification -H "Content-Type: application/json" \
-  -d '{"ticket_id":"TK-00042","text":"Meu pedido #481516 não chegou e já passou do prazo, urgente"}'
+  -d '{"ticket_id":"TK-00042","text":"Meu pedido #481516 n\u00e3o chegou e j\u00e1 passou do prazo, urgente"}'
 ```
 
 ### F2 sugerir resposta (streaming SSE)
 
 ```bash
 curl -N -X POST localhost:8000/tickets/reply-suggestion -H "Content-Type: application/json" \
-  -d '{"ticket_id":"TK-00042","text":"Meu pedido #481516 não chegou e já passou do prazo, urgente"}'
+  -d '{"ticket_id":"TK-00042","text":"Meu pedido #481516 n\u00e3o chegou e j\u00e1 passou do prazo, urgente"}'
 ```
 
 Trechos em `data: {"chunk": "..."}`; fim em `event: end`; falha no meio em `event: error` com `{"ticket_id", "message": "A geração foi interrompida"}`.
@@ -207,7 +209,7 @@ curl -s localhost:8000/reports/topics/<id>          # relatório completo
 
 ```bash
 curl -s -X POST localhost:8000/tickets/extraction -H "Content-Type: application/json" \
-  -d '{"ticket_id":"TK-00042","text":"Meu pedido #481516 não chegou e já passou do prazo, urgente"}'
+  -d '{"ticket_id":"TK-00042","text":"Meu pedido #481516 n\u00e3o chegou e j\u00e1 passou do prazo, urgente"}'
 ```
 
 ## Troca de modelo
