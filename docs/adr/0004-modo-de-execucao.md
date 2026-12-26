@@ -52,7 +52,7 @@ A automação espera a resposta, que **cabe no orçamento** (~1,1 s) e não é c
 - F2 e F3 mudaram de contrato. A suíte de caracterização da `main` adapta o consumo e mantém os mesmos valores esperados.
 - F3 ganha estado a operar, hoje em memória ([0009](0009-portas-adapter-unico-e-tarefa-em-memoria.md)).
 - A conexão da F2 continua aberta durante a geração.
-- Uma sugestão gerada pelo fallback antes do primeiro texto começa em ~5 s (~7 a 12 s quando vai até o mini), acima de 1,5 s. O limite de 1,5 s vale para o modo normal.
+- Uma sugestão gerada pelo fallback antes do primeiro texto tem o primeiro trecho em ~3 a 5 s (primário com erro ou lento); quando vai até o mini, em ~6 a 11 s. Ambos acima de 1,5 s. O limite de 1,5 s vale para o modo normal.
 
 ## Evidência
 

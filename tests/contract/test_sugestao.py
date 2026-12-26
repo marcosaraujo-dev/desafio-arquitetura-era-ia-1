@@ -70,6 +70,17 @@ def test_provider_travado_sem_nenhum_destino_responde_503_em_ate_15s(client, pro
     assert (response.status_code, events) == (503, [])
     assert response.json() == {"detail": "Modelo indisponível no momento"}
     assert total <= 15
+    assert provider.models_called() == ["claude-fake-large", "gpt-fake-large", "gpt-fake-mini"]
+
+
+def test_todos_os_destinos_com_erro_respeitam_o_maximo_de_tentativas(client, provider):
+    provider.fail_all("error_500")
+
+    response, _, _ = read_events(client, ROUTE, TICKET)
+
+    assert response.status_code == 503
+    assert provider.models_called() == (
+        ["claude-fake-large"] * 2 + ["gpt-fake-large"] * 2 + ["gpt-fake-mini"] * 2)
 
 
 def test_fallback_travado_depois_de_abrir_o_stream_cai_para_o_mini(client, provider):

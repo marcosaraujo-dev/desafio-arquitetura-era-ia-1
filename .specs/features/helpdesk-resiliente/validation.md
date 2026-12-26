@@ -72,9 +72,9 @@ Um agente verificador, sem participação na implementação, refez os critério
 
 | Achado | Correção |
 |---|---|
-| F2 respondia 503, sem tentar o mini, com o primário fora e o `large` do fallback em `slow` | Entrada `sugestao-fallback` em `fallbacks` e teste de contrato (falha sem a correção, passa com ela). Matriz de 25 combinações de modos na F2: no máximo 5 chamadas e 12,2 s |
+| F2 respondia 503, sem tentar o mini, com o primário fora e o `large` do fallback em `slow` | Entrada `sugestao-fallback` em `fallbacks` e teste de contrato (falha sem a correção, passa com ela). Matriz de 25 combinações de modos na F2: no máximo 5 chamadas e 12,2 s de tempo total. Com os três destinos fora: no máximo 2 chamadas por modelo (6 ao todo) e 503 em até 13 s |
 | Causa do atraso na porta 8000 descrita como não confirmada | Confirmada alternando o antivírus; README e ADR 0004 atualizados |
 | Reescrita da justificativa do adapter sem registro | Nota no plano de refatoração |
 | Dependência da OpenAI no modo sem `large`; worktree repetido; comando da borda de teste | README e ADR 0005 |
 
-Suíte após as correções, com o antivírus ligado: 49 de 50; a falha é o primeiro trecho pela porta 8000 (1,86 s). Os 7 testes da F2 passam por uma segunda borda na porta 18765.
+Suíte após as correções, com o antivírus ligado: 49 de 50; a falha é o primeiro trecho pela porta 8000 (1,86 s). Os 8 testes da F2 passam por uma segunda borda na porta 18765.

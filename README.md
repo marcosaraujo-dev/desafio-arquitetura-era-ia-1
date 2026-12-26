@@ -6,7 +6,7 @@ Entrega do desafio "Arquitetura na Era da IA". O enunciado está no [repositóri
 
 A aplicação (FastAPI) pede **capacidades lógicas** a um AI Gateway (LiteLLM), que decide provider e modelo, guarda as chaves e aplica orçamento, limite de requisições, retry, timeout e fallback. As features dependem de portas (`Protocol`); só um adapter conhece o SDK. Classificação (F1) e extração (F4) são síncronas, a sugestão de resposta (F2) chega em streaming SSE e o relatório de temas (F3) é Asynchronous Request-Reply.
 
-**Quando um provider cai**, o gateway tenta o primário até duas vezes e usa o modelo equivalente do outro provider: o helpdesk continua respondendo. Sem nenhum modelo `large`, F1, F2 e F3 usam um `mini` e a F4 falha com 503, porque um campo errado gera uma troca errada. O único `mini` é o da OpenAI: se a OpenAI inteira e o `large` da Anthropic caírem juntos, não há modelo fraco para assumir. Sem nenhum destino, as features síncronas respondem 503 e o relatório termina em `failed`, sempre antes de a borda desistir.
+**Quando um provider cai**, o gateway tenta o primário até duas vezes e usa o modelo equivalente do outro provider: o helpdesk continua respondendo. Sem nenhum modelo `large`, F1, F2 e F3 usam um `mini` e a F4 falha com 503, porque um campo errado gera uma troca errada. O único `mini` configurado é o da OpenAI (o `claude-fake-mini` existe no provider, mas não foi avaliado nem incluído): se a OpenAI inteira e o `large` da Anthropic caírem juntos, não há modelo fraco para assumir. Sem nenhum destino, as features síncronas respondem 503 e o relatório termina em `failed`, sempre antes de a borda desistir.
 
 ```
 cliente → edge (:8000) → app → gateway (:4000) → provider-fake (openai / anthropic)
@@ -170,7 +170,7 @@ A segunda tentativa vale para 429 e 5xx, com backoff. **Timeout não é repetido
 | F3 relatório | 202 e depois `done`, pelo mini | 202 e depois `failed` com `reason` |
 | F4 extrair | **503**, sem chamar mini | 503 |
 
-"Sem nenhum modelo large" pressupõe o `mini` disponível. Como o único é o `gpt-fake-mini`, com a OpenAI inteira fora e o `claude-fake-large` fora, F1 e F2 respondem 503 e o relatório termina em `failed`.
+"Sem nenhum modelo large" pressupõe o `mini` disponível. Como o único configurado é o `gpt-fake-mini`, com a OpenAI inteira fora e o `claude-fake-large` fora, F1 e F2 respondem 503 e o relatório termina em `failed`.
 
 ## Fluxos
 
